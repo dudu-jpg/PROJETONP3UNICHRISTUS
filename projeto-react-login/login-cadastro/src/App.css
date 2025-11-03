@@ -1,0 +1,108 @@
+/* Fundo da página */
+body {
+  /* Remove margens e padding padrão */
+  margin: 0;
+  padding: 0;
+  /* Define a família da fonte para a aplicação */
+  font-family: "Poppins", sans-serif;
+  /* Fundo com gradiente linear do preto ao vermelho escuro */
+  background: linear-gradient(135deg, #000000, #b81212);
+  /* Garante que ocupe 100% da altura visível (viewport height) */
+  height: 100vh;
+  /* Centraliza o conteúdo (tela-container) vertical e horizontalmente */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Container que engloba o título e o formulário */
+.tela-container {
+  display: flex;
+  flex-direction: column; /* Alinha os itens em coluna (título, formulário) */
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 20px; /* Espaçamento entre o título e o formulário */
+  height: 100%;
+}
+
+/* Título principal */
+.titulo-principal {
+  color: white;
+  font-size: 26px;
+  font-weight: 600;
+  /* Sombra leve para destacar o texto */
+  text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.3);
+  margin: 0;
+}
+
+/* Formulário base (aplicado a login, cadastro, recuperacao) */
+form {
+  background-color: #fff;
+  padding: 40px 30px;
+  border-radius: 15px; /* Cantos arredondados */
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); /* Sombra para profundidade */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 320px; /* Largura fixa do formulário */
+  gap: 15px; /* Espaçamento entre os elementos do formulário */
+}
+
+/* Subtítulo (Login, Cadastrar, Recuperar) */
+form h2 {
+  color: #333;
+  margin-bottom: 5px;
+}
+
+/* Inputs */
+form input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  outline: none;
+  font-size: 14px;
+}
+
+/* Feedback visual ao focar no input */
+form input:focus {
+  border-color: #007bff; /* Borda azul ao digitar */
+}
+
+/* Botões de Ação */
+form button {
+  width: 100%;
+  padding: 10px;
+  background-color: #007bff; /* Cor primária azul */
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+/* Efeito de hover no botão */
+form button:hover {
+  background-color: #0056b3; /* Azul mais escuro ao passar o mouse */
+}
+
+/* Parágrafo dos links abaixo do formulário */
+form p {
+  font-size: 13px;
+  color: #555;
+  margin-top: 5px;
+}
+
+/* Links (Voltar para o login, Cadastrar, Recuperar senha) */
+form p span {
+  color: #007bff;
+  cursor: pointer; /* Indica que é clicável */
+  font-weight: 500;
+}
+
+/* Efeito de hover nos links */
+form p span:hover {
+  text-decoration: underline;
+}

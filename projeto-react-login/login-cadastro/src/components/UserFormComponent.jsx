@@ -1,26 +1,26 @@
 import React, { useEffect, useState } from "react";
+import axios from "axios";
 
-export default function TaxCalculatorForm() {
-  // Injeta CSS
+export default function UserFormComponent() {
+  // Injeta CSS apenas para este componente
   useEffect(() => {
-    const id = "tax-calculator-styles";
+    const id = "userform-styles";
     if (!document.getElementById(id)) {
       const style = document.createElement("style");
       style.id = id;
       style.innerHTML = `
-        body { background-color: #eeeeee; font-family: Arial, sans-serif; }
+        body { font-family: Arial, sans-serif; background-color: #f0f0f0; }
         .uf-wrapper { width: 100%; display:flex; justify-content:center; flex-direction: column; align-items:center; padding:40px 16px; }
-        .uf-card { width: 520px; background: #fff; padding: 28px; border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,0.12); margin-top: 16px; }
-        .uf-title { text-align: center; font-size: 22px; margin-bottom: 18px; font-weight: 700; letter-spacing: 0.5px; }
+        .uf-card { width: 520px; background: #fff; padding: 28px; border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,0.1); margin-top: 16px; }
+        .uf-title { text-align: center; font-size: 22px; margin-bottom: 18px; font-weight: 700; }
         .uf-main-title { font-size: 20px; text-align:center; font-weight:700; max-width: 700px; margin-bottom: 16px; }
         .uf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .uf-grid .uf-full { grid-column: 1 / -1; }
         label { display:block; font-size: 13px; margin-bottom:6px; color:#222; font-weight:600; }
-        input[type="text"], input[type="number"], input[type="email"], select { width:100%; padding:8px 10px; border:1px solid #bbb; border-radius:6px; box-sizing:border-box; font-size:14px; }
+        input, select { width:100%; padding:8px 10px; border:1px solid #bbb; border-radius:6px; font-size:14px; }
         .uf-actions { margin-top:16px; display:flex; gap:10px; }
         .btn-primary { background:#4a4a4a; color:#fff; border:none; padding:8px 14px; border-radius:6px; cursor:pointer; font-weight:600; }
         .btn-secondary { background:transparent; border:1px solid #999; padding:8px 14px; border-radius:6px; cursor:pointer; }
-        .uf-note { font-size:12px; color:#666; margin-top:12px; }
         .uf-error { color:#c0392b; font-size:12px; margin-top:6px; }
         .uf-result { background:#f9f9f9; padding:12px; border-radius:6px; margin-top:16px; font-size:14px; }
         .uf-popup { font-size:12px; color:#555; background:#eef; padding:8px; border-radius:6px; margin-bottom:12px; }
@@ -31,8 +31,8 @@ export default function TaxCalculatorForm() {
   }, []);
 
   const [form, setForm] = useState({
-    income: "3000", // Exemplo inicial
-    costs: "750",
+    income: "",
+    costs: "",
     profession: "Psicólogo(a)",
     sendCalculations: false,
     email: "",
@@ -41,6 +41,8 @@ export default function TaxCalculatorForm() {
 
   const [errors, setErrors] = useState({});
   const [results, setResults] = useState(null);
+  const [sendingNAF, setSendingNAF] = useState(false);
+  const [nafStatus, setNafStatus] = useState("");
 
   const validateEmail = (email) => /^\S+@\S+\.\S+$/.test(email);
 
@@ -49,7 +51,6 @@ export default function TaxCalculatorForm() {
     setForm((f) => ({ ...f, [name]: type === "checkbox" ? checked : value }));
   };
 
-  // Tabela IRPF
   const irpfTable = [
     { limit: 2427.35, rate: 0, deduction: 0 },
     { limit: 3641.03, rate: 0.075, deduction: 182.16 },
@@ -62,7 +63,7 @@ export default function TaxCalculatorForm() {
     for (let i = 0; i < irpfTable.length; i++) {
       if (base <= irpfTable[i].limit) {
         const result = base * irpfTable[i].rate - irpfTable[i].deduction;
-        return result > 0 ? result : 0; // garante que IR não fique negativo
+        return result > 0 ? result : 0;
       }
     }
     return 0;
@@ -92,10 +93,11 @@ export default function TaxCalculatorForm() {
     return v;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const v = validateAll();
     setErrors(v);
+    setNafStatus("");
     if (Object.keys(v).length === 0) {
       const income = parseFloat(form.income);
       const costs = parseFloat(form.costs);
@@ -104,7 +106,26 @@ export default function TaxCalculatorForm() {
       const irpf = calculateIRPF(basePF);
       const pj = calculatePJ(income);
 
-      setResults({ basePF, irpf, pj });
+      const res = { basePF, irpf, pj };
+      setResults(res);
+
+      // envia ao NAF se tiver e-mail
+      if (form.nafEmail) {
+        try {
+          setSendingNAF(true);
+          const response = await axios.post("http://localhost:3001/send-naf-email", {
+            email: form.nafEmail,
+            results: res,
+          });
+          if (response.data.success) setNafStatus("E-mail enviado ao NAF com sucesso!");
+          else setNafStatus("Falha ao enviar e-mail ao NAF.");
+        } catch (err) {
+          console.error(err);
+          setNafStatus("Erro ao enviar e-mail ao NAF.");
+        } finally {
+          setSendingNAF(false);
+        }
+      }
     }
   };
 
@@ -119,13 +140,13 @@ export default function TaxCalculatorForm() {
     });
     setErrors({});
     setResults(null);
+    setNafStatus("");
   };
 
   return (
     <div className="uf-wrapper">
       <h1 className="uf-main-title">
-        Calculadora web de tributação de Pessoa Física (PF) e Pessoa Jurídica
-        (PJ) para os profissionais de saúde
+        Calculadora web de tributação de Pessoa Física (PF) e Jurídica (PJ)
       </h1>
 
       <div className="uf-card">
@@ -133,15 +154,8 @@ export default function TaxCalculatorForm() {
 
         <div className="uf-popup">
           <strong>Informações:</strong>
-          <p>
-            <strong>Renda Mensal:</strong> Valor esperado por mês com o seu
-            trabalho (consultas, atendimentos), antes de despesas.
-          </p>
-          <p>
-            <strong>Custos Mensais:</strong> Despesas do trabalho como aluguel,
-            internet, energia, materiais etc. Podem reduzir a base de cálculo do
-            IR.
-          </p>
+          <p><strong>Renda Mensal:</strong> Valor antes de despesas.</p>
+          <p><strong>Custos Mensais:</strong> Despesas do trabalho que reduzem a base do IR.</p>
         </div>
 
         <form onSubmit={handleSubmit} noValidate>
@@ -182,9 +196,7 @@ export default function TaxCalculatorForm() {
                 <option>Psicólogo(a)</option>
                 <option>Outro</option>
               </select>
-              {errors.profession && (
-                <div className="uf-error">{errors.profession}</div>
-              )}
+              {errors.profession && <div className="uf-error">{errors.profession}</div>}
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -195,18 +207,14 @@ export default function TaxCalculatorForm() {
                 onChange={handleChange}
               />
               <div style={{ fontSize: 13 }}>
-                <div style={{ fontWeight: 700 }}>
-                  Deseja enviar os cálculos por e-mail?
-                </div>
-                <div style={{ color: "#666" }}>
-                  Se marcado, informe o e-mail abaixo.
-                </div>
+                <div style={{ fontWeight: 700 }}>Deseja enviar os cálculos por e-mail?</div>
+                <div style={{ color: "#666" }}>Se sim, informe abaixo.</div>
               </div>
             </div>
 
             {form.sendCalculations && (
               <div className="uf-full">
-                <label>E-mail para envio dos cálculos *</label>
+                <label>E-mail para envio *</label>
                 <input
                   type="email"
                   name="email"
@@ -226,68 +234,40 @@ export default function TaxCalculatorForm() {
                 onChange={handleChange}
                 placeholder="naf@exemplo.edu.br"
               />
-              {errors.nafEmail && (
-                <div className="uf-error">{errors.nafEmail}</div>
-              )}
+              {errors.nafEmail && <div className="uf-error">{errors.nafEmail}</div>}
             </div>
           </div>
 
           <div className="uf-actions">
-            <button type="submit" className="btn-primary">
-              Calcular
-            </button>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="btn-secondary"
-            >
-              Limpar
-            </button>
+            <button type="submit" className="btn-primary">Calcular</button>
+            <button type="button" onClick={handleReset} className="btn-secondary">Limpar</button>
           </div>
         </form>
 
         {results && (
           <div className="uf-result">
             <strong>Resultados da Tributação:</strong>
-            <p>
-              <strong>Pessoa Física (PF)</strong>
-            </p>
-            <p>Base de cálculo: R$ {results.basePF.toFixed(2)}</p>
+            <p><strong>PF</strong></p>
+            <p>Base: R$ {results.basePF.toFixed(2)}</p>
             <p>IR a pagar: R$ {results.irpf.toFixed(2)}</p>
 
-            <p>
-              <strong>Pessoa Jurídica (PJ)</strong>
-            </p>
+            <p><strong>PJ</strong></p>
             <p>Pró-labore: R$ {results.pj.proLabore.toFixed(2)}</p>
-            <p>Simples Nacional (6%): R$ {results.pj.simples.toFixed(2)}</p>
-            <p>INSS (11% sobre pró-labore): R$ {results.pj.inss.toFixed(2)}</p>
-            <p>
-              <strong>
-                Total PJ a pagar: R$ {results.pj.total.toFixed(2)}
-              </strong>
-            </p>
+            <p>Simples Nacional: R$ {results.pj.simples.toFixed(2)}</p>
+            <p>INSS: R$ {results.pj.inss.toFixed(2)}</p>
+            <p><strong>Total PJ: R$ {results.pj.total.toFixed(2)}</strong></p>
 
-            <div
-              style={{
-                marginTop: 12,
-                fontWeight: 700,
-                padding: "10px",
-                borderRadius: 6,
-                textAlign: "center",
-                backgroundColor:
-                  results.irpf <= results.pj.total ? "#d4edda" : "#f8d7da",
-                color: results.irpf <= results.pj.total ? "#155724" : "#721c24",
-                border:
-                  results.irpf <= results.pj.total
-                    ? "1px solid #c3e6cb"
-                    : "1px solid #f5c6cb",
-              }}
-            >
-              Recomendação do sistema:{" "}
-              {results.irpf <= results.pj.total
-                ? "Pessoa Física (PF) é mais vantajosa."
-                : "Pessoa Jurídica (PJ) é mais vantajosa."}
+            <div style={{
+              marginTop: 12, fontWeight: 700, padding: "10px", borderRadius: 6, textAlign: "center",
+              backgroundColor: results.irpf <= results.pj.total ? "#d4edda" : "#f8d7da",
+              color: results.irpf <= results.pj.total ? "#155724" : "#721c24",
+              border: results.irpf <= results.pj.total ? "1px solid #c3e6cb" : "1px solid #f5c6cb"
+            }}>
+              Recomendação: {results.irpf <= results.pj.total ? "PF é mais vantajosa." : "PJ é mais vantajosa."}
             </div>
+
+            {sendingNAF && <p>Enviando e-mail ao NAF...</p>}
+            {nafStatus && <p>{nafStatus}</p>}
           </div>
         )}
       </div>

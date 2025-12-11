@@ -6,7 +6,7 @@ body {
   /* Define a família da fonte para a aplicação */
   font-family: "Poppins", sans-serif;
   /* Fundo com gradiente linear do preto ao vermelho escuro */
-  background: linear-gradient(135deg, #000000, #b81212);
+  background: linear-gradient(135deg, #000000, #e6dfdf);
   /* Garante que ocupe 100% da altura visível (viewport height) */
   height: 100vh;
   /* Centraliza o conteúdo (tela-container) vertical e horizontalmente */
